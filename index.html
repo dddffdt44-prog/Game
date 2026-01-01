@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2D Car Racing Game</title>
+
+<style>
+body {
+  margin: 0;
+  background: #0a1cff;
+  font-family: Arial, sans-serif;
+  text-align: center;
+  user-select: none;
+}
+
+#game {
+  position: relative;
+  width: 360px;
+  height: 600px;
+  margin: auto;
+  background: #0055ff;
+  overflow: hidden;
+  border: 3px solid white;
+}
+
+.car {
+  position: absolute;
+  width: 50px;
+  height: 90px;
+  bottom: 20px;
+  background: red;
+  border-radius: 10px;
+}
+
+.enemy {
+  position: absolute;
+  width: 50px;
+  height: 90px;
+  background: black;
+  top: -100px;
+  border-radius: 10px;
+}
+
+#controls {
+  margin-top: 10px;
+}
+
+button {
+  padding: 10px 15px;
+  font-size: 16px;
+  margin: 5px;
+}
+
+#score {
+  color: white;
+  font-size: 18px;
+  margin: 5px;
+}
+
+#gameOver {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0,0,0,0.8);
+  color: white;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+}
+</style>
+</head>
+
+<body>
+
+<h2 style="color:white">2D Car Racing</h2>
+<div id="score">Score: 0 | High Score: 0</div>
+
+<div id="game">
+  <div id="player" class="car"></div>
+
+  <div id="gameOver">
+    <h2>GAME OVER</h2>
+    <button onclick="restartGame()">Restart</button>
+  </div>
+</div>
+
+<div id="controls">
+  <button ontouchstart="moveLeft()">⬅ Left</button>
+  <button ontouchstart="moveRight()">Right ➡</button>
+  <br>
+  <button onclick="setSpeed(3)">Slow</button>
+  <button onclick="setSpeed(5)">Medium</button>
+  <button onclick="setSpeed(7)">Fast</button>
+</div>
+
+<script>
+const game = document.getElementById("game");
+const player = document.getElementById("player");
+const gameOverScreen = document.getElementById("gameOver");
+const scoreText = document.getElementById("score");
+
+let playerX = 155;
+let speed = 5;
+let score = 0;
+let highScore = localStorage.getItem("highScore") || 0;
+let gameRunning = true;
+
+player.style.left = playerX + "px";
+
+// 🔊 Sounds (Web Audio)
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+function playSound(freq, duration) {
+  const osc = audioCtx.createOscillator();
+  osc.connect(audioCtx.destination);
+  osc.frequency.value = freq;
+  osc.start();
+  setTimeout(() => osc.stop(), duration);
+}
+
+// 🚗 Controls
+function moveLeft() {
+  if (playerX > 0) playerX -= 30;
+  player.style.left = playerX + "px";
+}
+
+function moveRight() {
+  if (playerX < 310) playerX += 30;
+  player.style.left = playerX + "px";
+}
+
+function setSpeed(val) {
+  speed = val;
+}
+
+// 🚓 Enemy creation
+function createEnemy() {
+  if (!gameRunning) return;
+
+  const enemy = document.createElement("div");
+  enemy.classList.add("enemy");
+  enemy.style.left = Math.floor(Math.random() * 300) + "px";
+  game.appendChild(enemy);
+
+  let enemyY = -100;
+
+  const moveEnemy = setInterval(() => {
+    if (!gameRunning) {
+      clearInterval(moveEnemy);
+      enemy.remove();
+      return;
+    }
+
+    enemyY += speed;
+    enemy.style.top = enemyY + "px";
+
+    // Collision
+    if (
+      enemyY > 430 &&
+      parseInt(enemy.style.left) < playerX + 50 &&
+      parseInt(enemy.style.left) + 50 > playerX
+    ) {
+      playSound(150, 300); // crash sound
+      endGame();
+      clearInterval(moveEnemy);
+    }
+
+    if (enemyY > 600) {
+      enemy.remove();
+      clearInterval(moveEnemy);
+      score++;
+      playSound(400, 50); // engine beep
+      updateScore();
+    }
+  }, 30);
+}
+
+// 🧮 Score
+function updateScore() {
+  if (score > highScore) {
+    highScore = score;
+    localStorage.setItem("highScore", highScore);
+  }
+  scoreText.innerText = `Score: ${score} | High Score: ${highScore}`;
+}
+
+// ❌ Game Over
+function endGame() {
+  gameRunning = false;
+  gameOverScreen.style.display = "flex";
+}
+
+// 🔁 Restart
+function restartGame() {
+  location.reload();
+}
+
+// 🚀 Start Game
+setInterval(createEnemy, 1200);
+</script>
+
+</body>
+</html>
